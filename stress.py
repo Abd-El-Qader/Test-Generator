@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from gen import generate, generate_multi
+from gen import Generator
 
 
 def build_cmd(path: str):
@@ -53,12 +53,33 @@ def main():
     fast, slow = build_cmd(args.fast), build_cmd(args.slow)
 
     for seed in range(args.start, args.start + args.tests):
-        inp = generate(seed)
-        # inp = generate_multi(seed)
+        inp = str(Generator(seed).rand_array())  # only line should be change
+
+        # for many valid outputs (implement check function in checker.py, and check EDGE_CASES)
+        """
+        try:
+            got = run(fast, inp, args.timeout)
+        except Exception as e:
+            print(f"ERROR on seed {seed}: {e}")
+            print("--- input ---\n" + inp)
+            save_fail(inp)
+            return
+
+        if not check(inp,got):
+            print(f"INVALID on seed {seed}")
+            save_fail(inp, got)
+            return
+
+        if (seed - args.start + 1) % 1000 == 0:
+            print(f"passed {seed - args.start + 1} tests")
+
+        continue
+        """
+
         try:
             got = run(fast, inp, args.timeout)
             exp = run(slow, inp, args.timeout)
-        except Exception as e:
+        except ValueError as e:
             print(f"ERROR on seed {seed}: {e}")
             print("--- input ---\n" + inp)
             save_fail(inp)
