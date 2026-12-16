@@ -79,7 +79,7 @@ def main():
         try:
             got = run(fast, inp, args.timeout)
             exp = run(slow, inp, args.timeout)
-        except ValueError as e:
+        except RuntimeError as e:
             print(f"ERROR on seed {seed}: {e}")
             print("--- input ---\n" + inp)
             save_fail(inp)
