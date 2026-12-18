@@ -1,5 +1,5 @@
 # stress.py — universal stress tester for Python / C++ solutions
-# needs gen.py with generate(seed) -> input string (from previous template)
+# needs gen.py with Generator(seed)."any_generator_function" -> input string (from previous template)
 import argparse
 import os
 import subprocess
@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from gen import Generator
+from checker import check
 
 
 def build_cmd(path: str):
@@ -44,7 +45,9 @@ def save_fail(inp, got=None, exp=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fast", default="sol.cpp")  # your greedy
-    ap.add_argument("--slow", default="brute.cpp")  # obviously-correct brute
+    ap.add_argument("--multi", type=bool, default=0)
+    if not ap.parse_args().multi:
+        ap.add_argument("--slow", default="brute.cpp")  # obviously-correct brute
     ap.add_argument("--tests", type=int, default=10000)
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--timeout", type=float, default=3.0)
@@ -56,45 +59,43 @@ def main():
         inp = str(Generator(seed).rand_array())  # only line should be change
 
         # for many valid outputs (implement check function in checker.py, and check EDGE_CASES)
-        """
-        try:
-            got = run(fast, inp, args.timeout)
-        except Exception as e:
-            print(f"ERROR on seed {seed}: {e}")
-            print("--- input ---\n" + inp)
-            save_fail(inp)
-            return
+        if args.multi:
+            try:
+                got = run(fast, inp, args.timeout)
+            except RuntimeError as e:
+                print(f"ERROR on seed {seed}: {e}")
+                print("--- input ---\n" + inp)
+                save_fail(inp)
+                return
 
-        if not check(inp,got):
-            print(f"INVALID on seed {seed}")
-            save_fail(inp, got)
-            return
+            if not check(inp, got):
+                print(f"INVALID on seed {seed}")
+                save_fail(inp, got)
+                return
 
-        if (seed - args.start + 1) % 1000 == 0:
-            print(f"passed {seed - args.start + 1} tests")
+            if (seed - args.start + 1) % 1000 == 0:
+                print(f"passed {seed - args.start + 1} tests")
 
-        continue
-        """
+        else:
+            try:
+                got = run(fast, inp, args.timeout)
+                exp = run(slow, inp, args.timeout)
+            except RuntimeError as e:
+                print(f"ERROR on seed {seed}: {e}")
+                print("--- input ---\n" + inp)
+                save_fail(inp)
+                return
 
-        try:
-            got = run(fast, inp, args.timeout)
-            exp = run(slow, inp, args.timeout)
-        except RuntimeError as e:
-            print(f"ERROR on seed {seed}: {e}")
-            print("--- input ---\n" + inp)
-            save_fail(inp)
-            return
+            if got != exp:
+                print(f"MISMATCH on seed {seed}")
+                print("--- input ---\n" + inp)
+                print(f"{args.fast}: {got}")
+                print(f"{args.slow}: {exp}")
+                save_fail(inp, got, exp)
+                return
 
-        if got != exp:
-            print(f"MISMATCH on seed {seed}")
-            print("--- input ---\n" + inp)
-            print(f"{args.fast}: {got}")
-            print(f"{args.slow}: {exp}")
-            save_fail(inp, got, exp)
-            return
-
-        if (seed - args.start + 1) % 1000 == 0:
-            print(f"passed {seed - args.start + 1} tests")
+            if (seed - args.start + 1) % 1000 == 0:
+                print(f"passed {seed - args.start + 1} tests")
 
     print(f"OK: all {args.tests} tests passed")
 
